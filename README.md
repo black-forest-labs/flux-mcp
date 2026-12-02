@@ -39,8 +39,8 @@
 The **FLUX MCP server** exposes the full FLUX toolkit — text-to-image, image editing, multi-reference composition, virtual try-on, FLUX 3 video, variations, and history — to any client that speaks the [Model Context Protocol](https://modelcontextprotocol.io). Generate options in parallel, edit attached images through prompts, try garments on a photo, animate stills into clips with audio, and branch into variations from any result you like. No API code, no keys pasted into the conversation.
 
 - **Hosted, remote, OAuth-only.** Connect to `https://mcp.bfl.ai`. Sign in with your BFL account, pick the org to bill, done.
-- **FLUX 3 Image, the default.** Text-to-image, single-reference edits, and multi-reference composition, sized with `aspect_ratio` and `resolution`.
-- **FLUX 3 Image Klein.** The fast, cheap model in the same family, for volume work and repeatable output with `seed`, `steps` and `output_format`.
+- **FLUX 3.1 Image, the default.** Text-to-image, edits, multi-reference composition, masked local edits (`mask`), layout control (`bounding_boxes`), web grounding (`grounding`), `quality` / `fast` modes, and `jpeg` / `png` output.
+- **FLUX 3 Image & Klein.** Previous FLUX 3 Image release plus FLUX 3 Image Klein — the fast, cheap sibling for volume work and repeatable output with `seed`, `steps`, and `output_format`.
 - **Every FLUX.2 model.** Pro, Max, Klein (4B & 9B), Flex. Still selectable when you want the previous generation.
 - **FLUX 3 video.** Text-to-video, image-to-video from keyframes, and video continuation with synchronized audio, draft previews included.
 - **Built for chat.** Up to 8 images in parallel per prompt. Edit attached images. Browse and reuse history.
@@ -199,7 +199,7 @@ Your client picks which tool to call based on your prompt — you don't need to 
 
 | Tool | What it does |
 | --- | --- |
-| `generate_image` | Generate **1–8 images in parallel**. Covers text-to-image, edits, multi-reference composition, style transfer, and inpainting-style edits through prompts. |
+| `generate_image` | Generate **1–8 images in parallel**. Covers text-to-image, edits, multi-reference composition, style transfer, masked inpainting (`mask`), and layout control (`bounding_boxes`). |
 | `vto` | **Virtual try-on** — dress a person (or pet) in a garment, hat, sunglasses, shoes, bag, or any wearable from a reference image. Designed to preserve the subject's face, hair, and pose while changing the wearable. |
 | `generate_video` | Generate **1–4 videos in parallel** with FLUX 3 — text-to-video, image-to-video from keyframes, or continuation of an existing video. 5–20 seconds, synchronized audio. |
 | `enhance_video` | Re-render a **draft** video at full quality — the same composition, seed, and prompt plan as the draft you picked. |
@@ -213,19 +213,20 @@ Your client picks which tool to call based on your prompt — you don't need to 
 
 ### Models
 
-`generate_image` defaults to `flux3_image`. Pass `model` to pick another one:
+`generate_image` defaults to `flux31_image`. Pass `model` to pick another one:
 
 | Model | Use it for |
 | --- | --- |
-| `flux3_image` *(default)* | FLUX 3 Image. Text-to-image, edits, multi-reference composition. `resolution`: `768sq`, `1k` (default), `1.5k`, `2k`, `4k`. `aspect_ratio`: `auto` or one of 15 fixed ratios. Up to 10 reference images. |
-| `flux3_image_klein` | FLUX 3 Image Klein. Fast and cheap at the same sizes and reference limit, with `seed` (0 to 4294967295), `steps` (1 to 16, 16 is the default) and `output_format` (`jpeg` or `png`). |
+| `flux31_image` *(default)* | FLUX 3.1 Image. Text-to-image, edits, multi-reference composition, masked local edits (`mask`), and object layout (`bounding_boxes`, up to 32). Supports `mode` (`quality` default \| `fast`), `grounding` (`auto` default \| `force` \| `off`), and `output_format` (`jpeg` default \| `png`). `resolution`: `1k` (default), `2k`, `4k`, `1MP`–`16MP`, `hd`/`fhd`/`qhd`/`uhd`, `match_first_image` (edits), or `auto`. `aspect_ratio`: `auto`, `match_first_image` (edits), or 15 fixed ratios. Up to 10 reference images (9 with `mask`). |
+| `flux3_image` | FLUX 3 Image (previous FLUX 3 release). `resolution`: `768sq`, `1k` (default), `1.5k`, `2k`, `4k`. `aspect_ratio`: `auto` or 15 fixed ratios. Returns PNG. Up to 10 reference images. |
+| `flux3_image_klein` | FLUX 3 Image Klein. Fast and cheap at FLUX 3 sizes and 10-image limit, with `seed` (0 to 4294967295), `steps` (1 to 16, 16 is the default) and `output_format` (`jpeg` or `png`). |
 | `flux2_pro_preview` | FLUX.2 [pro], previous generation. Everyday work |
 | `flux2_max` | FLUX.2 [max], previous generation. Hero shots, final assets |
 | `flux2_klein_9b_preview` | FLUX.2 [klein] 9B, previous generation. Up to 4 input images |
 | `flux2_klein_4b` | FLUX.2 [klein] 4B, previous generation. Fastest option |
 | `flux2_flex` | FLUX.2 [flex], previous generation. Typography and readable text |
 
-All image models use `aspect_ratio` and `resolution`; the MCP interface has no pixel `width` or `height` fields. FLUX.2 tops out at `2k`. Flex accepts `guidance` from 1.5 to 10 and `steps` from 1 to 50. For edits without a resolution, FLUX 3 chooses the nearest tier for bucket-hosted references and falls back to `1k` for external URLs.
+All image models use `aspect_ratio` and `resolution`; the MCP interface has no pixel `width` or `height` fields. `flux31_image` accepts `1k`/`2k`/`4k`, `1MP`–`16MP`, `hd`/`fhd`/`qhd`/`uhd`, `match_first_image`, and `auto` (not `768sq` or `1.5k`). FLUX.2 tops out at `2k`. Flex accepts `guidance` from 1.5 to 10 and `steps` from 1 to 50. For edits without a resolution, FLUX 3.1 and FLUX 3 choose the nearest tier for bucket-hosted references and fall back to `1k` for external URLs.
 
 The full catalog, per-model reference-image limits, the FLUX Tools (`vto`), and FLUX 3 video are also exposed as the `bfl://models` MCP resource.
 
