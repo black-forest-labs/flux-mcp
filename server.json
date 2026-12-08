@@ -3,7 +3,7 @@
   "name": "io.github.black-forest-labs/flux-mcp",
   "title": "FLUX",
   "description": "Official FLUX MCP server for image and video generation, editing, variations, try-on, and history.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "websiteUrl": "https://docs.bfl.ai/api_integration/mcp_integration",
   "remotes": [
     {

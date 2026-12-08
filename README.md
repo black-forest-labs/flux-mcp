@@ -36,13 +36,14 @@
 
 ---
 
-The **FLUX MCP server** exposes the full FLUX toolkit — text-to-image, image editing, multi-reference composition, virtual try-on, FLUX 3 video, variations, and history — to any client that speaks the [Model Context Protocol](https://modelcontextprotocol.io). Generate options in parallel, edit attached images through prompts, try garments on a photo, animate stills into clips with audio, and branch into variations from any result you like. No API code, no keys pasted into the conversation.
+The **FLUX MCP server** exposes the full FLUX toolkit — text-to-image, image editing, multi-reference composition, virtual try-on, FLUX 3.1 video, variations, and history — to any client that speaks the [Model Context Protocol](https://modelcontextprotocol.io). Generate options in parallel, edit attached images through prompts, try garments on a photo, animate stills into clips with audio, and branch into variations from any result you like. No API code, no keys pasted into the conversation.
 
 - **Hosted, remote, OAuth-only.** Connect to `https://mcp.bfl.ai`. Sign in with your BFL account, pick the org to bill, done.
 - **FLUX 3.1 Image, the default.** Text-to-image, edits, multi-reference composition, masked local edits (`mask`), layout control (`bounding_boxes`), web grounding (`grounding`), `quality` / `fast` modes, and `jpeg` / `png` output.
 - **FLUX 3 Image & Klein.** Previous FLUX 3 Image release plus FLUX 3 Image Klein — the fast, cheap sibling for volume work and repeatable output with `seed`, `steps`, and `output_format`.
 - **Every FLUX.2 model.** Pro, Max, Klein (4B & 9B), Flex. Still selectable when you want the previous generation.
-- **FLUX 3 video.** Text-to-video, image-to-video from keyframes, and video continuation with synchronized audio, draft previews included.
+- **FLUX 3.1 Video, the default for video.** Text-to-video, image-to-video from an opening frame, and reference-to-video (`r2v`) from up to 8 images, videos, or audio files, with synchronized audio. `quality` / `fast` variants, up to 4K-class output (`uhd`).
+- **FLUX 3 Video.** Used automatically for drafts, `enhance_video`, keyframe pairs and storyboards, keyframe timestamps, continuation (`v2v`), and silent clips.
 - **Built for chat.** Up to 8 images in parallel per prompt. Edit attached images. Browse and reuse history.
 - **Specialist prompting guides.** Official BFL guides cover focused image and FLUX 3 workflows.
 - **You pay BFL directly.** No middleman, no shared quotas. Current rates: [bfl.ai/pricing](https://bfl.ai/pricing).
@@ -201,7 +202,7 @@ Your client picks which tool to call based on your prompt — you don't need to 
 | --- | --- |
 | `generate_image` | Generate **1–8 images in parallel**. Covers text-to-image, edits, multi-reference composition, style transfer, masked inpainting (`mask`), and layout control (`bounding_boxes`). |
 | `vto` | **Virtual try-on** — dress a person (or pet) in a garment, hat, sunglasses, shoes, bag, or any wearable from a reference image. Designed to preserve the subject's face, hair, and pose while changing the wearable. |
-| `generate_video` | Generate **1–4 videos in parallel** with FLUX 3 — text-to-video, image-to-video from keyframes, or continuation of an existing video. 5–20 seconds, synchronized audio. |
+| `generate_video` | Generate **1–4 videos in parallel** with FLUX 3.1 Video — text-to-video, image-to-video, reference-to-video (`r2v`), or continuation of an existing video. 5–20 seconds, synchronized audio. |
 | `enhance_video` | Re-render a **draft** video at full quality — the same composition, seed, and prompt plan as the draft you picked. |
 | `upscale_video` | Increase the resolution of a finished clip by 1.5 to 3 times. Precise mode is the default; this works on finished clips, not only drafts. |
 | `edit_video` | Edit an MP4 clip with a prompt. Sources must be at most 15.05 seconds and at least 160 pixels on each side; output follows the source within a 720p budget. |
@@ -228,25 +229,29 @@ Your client picks which tool to call based on your prompt — you don't need to 
 
 All image models use `aspect_ratio` and `resolution`; the MCP interface has no pixel `width` or `height` fields. `flux31_image` accepts `1k`/`2k`/`4k`, `1MP`–`16MP`, `hd`/`fhd`/`qhd`/`uhd`, `match_first_image`, and `auto` (not `768sq` or `1.5k`). FLUX.2 tops out at `2k`. Flex accepts `guidance` from 1.5 to 10 and `steps` from 1 to 50. For edits without a resolution, FLUX 3.1 and FLUX 3 choose the nearest tier for bucket-hosted references and fall back to `1k` for external URLs.
 
-The full catalog, per-model reference-image limits, the FLUX Tools (`vto`), and FLUX 3 video are also exposed as the `bfl://models` MCP resource.
+The full catalog, per-model reference-image limits, the FLUX Tools (`vto`), and FLUX 3.1 and FLUX 3 video are also exposed as the `bfl://models` MCP resource.
 
 ### Video
 
-`generate_video` renders 24fps MP4 clips of 5–20 seconds with synchronized audio, up to 4 in parallel per call. Every request uses one of three modes:
+`generate_video` renders 24fps MP4 clips of 5–20 seconds with synchronized audio, up to 4 in parallel per call. Every request uses one of four modes:
 
 | Mode | Input | What you get |
 | --- | --- | --- |
 | `t2v` | Prompt only | A clip generated from your description |
 | `i2v` | Prompt + 1–10 keyframe images | One keyframe animates a still from its exact opening frame; two bridge an opening and a closing frame; 3–10 form a storyboard spread evenly across the clip (explicit `duration` required) |
+| `r2v` | Prompt + 1–8 `references` | Keeps a subject, product, or look from images, borrows motion or a scene from a video, or lip-syncs to an audio file. Each reference is `{type: image \| video \| audio, media: {id} \| {url}}`. Name them in the prompt as `IMAGE_1`, `VIDEO_1`, `AUDIO_1`, numbered per type |
 | `v2v` | Prompt + a source video | A continuation of the source's final seconds, audio included |
 
-- **Prompts are prose** FLUX 3 reasons about the prompt and plans the generation before rendering — describe the scene, the motion, and the sound. There is no seed or model parameter on video.
+- **Prompts are prose.** The model reasons about the prompt and plans the generation before rendering. Describe the scene, the motion, and the sound. There is no seed parameter on video.
+- **Models.** `generate_video` defaults to FLUX 3.1 Video (`flux31_video`). Each request can set `model` to `flux31_video` or `flux3_video`, but you normally leave it unset. FLUX 3 Video runs automatically for drafts and `enhance_video`, two or more keyframes, keyframe timestamps, `v2v`, and `generate_audio: false`.
+- **Variants.** `variant` is `quality` (default) or `fast`. Use `fast` to explore, then re-run the pick at `quality`.
 - **Keyframes** reference a prior result (`request_id`), an uploaded image, or a public URL. Optional per-keyframe timestamps (in seconds, ascending — set on all keyframes or none) pin exact positions in the clip; with `duration` set to `auto`, the clip runs to the last timestamp (20 seconds max).
+- **Reference audio** for `r2v` can be an uploaded file or a public URL. Upload audio through `request_upload_url` with `kind: "audio"`: WAV, MP3, M4A, FLAC, or OGG, up to 20 MB.
 - **Source videos** for `v2v` are a prior `generate_video` result, an attached MP4 up to 50 MB, or a public MP4 URL.
-- **Format controls.** `duration`: 5–20 seconds or `auto` (default). `aspect_ratio`: `auto` (default), `21:9`, `2:1`, `16:9`, `4:3`, `1:1`, `3:4`, or `9:16`. `resolution`: `hd` (default, 704p-class) or `fhd` (finished by a video upsampler on a 1080p-class canvas). `generate_audio`: on by default.
-- **Drafts are the way to explore.** `draft: true` renders a fast low-step preview of the exact planned generation (`hd` only). Batch cheap drafts, pick the winner, and `enhance_video` re-renders it at full quality from its `request_id`.
+- **Format controls.** `duration`: 5–20 seconds or `auto` (default). `aspect_ratio`: `auto` (default), `21:9`, `2:1`, `16:9`, `4:3`, `1:1`, `3:4`, or `9:16`. `resolution`: `hd` (default, 704p-class), `fhd` (1080p-class), `qhd`, or `uhd` (4K-class). `qhd` and `uhd` are FLUX 3.1 Video only. `generate_audio`: on by default; `false` makes a silent clip on FLUX 3 Video.
+- **Free generations** cover `hd` and `fhd` video only. `qhd` and `uhd` renders always bill your credits.
+- **Drafts** run on FLUX 3 Video. `draft: true` renders a fast low-step preview of the exact planned generation (`hd` only). Pick the winner, and `enhance_video` re-renders it at full quality from its `request_id`. To explore on FLUX 3.1 Video, use `variant: "fast"` instead.
 - **Renders take minutes** — long clips up to about an hour. The tool returns immediately with a pending `request_id`; results survive closing the chat and resume automatically.
-- **Reference-based conditioning** (identity and motion references) is not part of the video surface; a dedicated `r2v` mode follows later.
 
 ---
 
@@ -378,7 +383,7 @@ Video renders take minutes — long clips up to about an hour. They return a pen
 <details>
 <summary><strong>Attached image or video editing fails</strong></summary>
 
-Your MCP client needs permission to upload attached media to BFL. If your client blocks outbound HTTPS from its sandbox, allow `*.bfl.ai` or pass a public URL instead. Video uploads are MP4 only, up to 50 MB.
+Your MCP client needs permission to upload attached media to BFL. If your client blocks outbound HTTPS from its sandbox, allow `*.bfl.ai` or pass a public URL instead. Video uploads are MP4 only, up to 50 MB. Audio uploads are WAV, MP3, M4A, FLAC, or OGG, up to 20 MB.
 
 </details>
 
