@@ -62,6 +62,7 @@ def mcp_submission_schema(schema: dict) -> dict:
         "type": "oauth",
         "authorizationUrl": "https://flux.bfl.ai/api/mcp/oauth/authorize",
         "tokenUrl": "https://flux.bfl.ai/api/mcp/oauth/token",
+        "baseScopes": ["studio"],
         "registrationUrl": "https://flux.bfl.ai/api/mcp/oauth/register",
         "client": {"mode": "dcr"},
     }

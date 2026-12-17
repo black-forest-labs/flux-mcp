@@ -33,6 +33,9 @@ class SubmissionValidationTests(unittest.TestCase):
     def test_submission_requires_oauth(self):
         self.assertTrue(schema_errors(self.server, self.schema))
 
+    def test_request_only_studio_access(self):
+        self.assertEqual(DCR["com.openai"]["auth"]["baseScopes"], ["studio"])
+
     def test_missing_or_wrong_endpoint_is_rejected(self):
         for field in ("authorizationUrl", "tokenUrl", "registrationUrl"):
             with self.subTest(field=field):
