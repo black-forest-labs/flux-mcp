@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "flux-bfl",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Create and edit images and videos with FLUX in FLUX Studio through your FLUX account.",
   "author": {
     "name": "Black Forest Labs",
