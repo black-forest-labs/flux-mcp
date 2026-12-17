@@ -56,9 +56,16 @@ def schema_errors(document: dict, schema: dict) -> list[str]:
 def mcp_submission_schema(schema: dict) -> dict:
     """Keep core validation and admit the approved OpenAI OAuth DCR extension."""
     schema = deepcopy(schema)
-    schema["$defs"]["streamableHttpServer"]["properties"]["extensions"] = {
-        "const": {"com.openai": {"auth": {"type": "oauth", "client": {"mode": "dcr"}}}}
+    server = schema["$defs"]["streamableHttpServer"]
+    server["required"].append("extensions")
+    auth = {
+        "type": "oauth",
+        "authorizationUrl": "https://flux.bfl.ai/api/mcp/oauth/authorize",
+        "tokenUrl": "https://flux.bfl.ai/api/mcp/oauth/token",
+        "registrationUrl": "https://flux.bfl.ai/api/mcp/oauth/register",
+        "client": {"mode": "dcr"},
     }
+    server["properties"]["extensions"] = {"const": {"com.openai": {"auth": auth}}}
     return schema
 
 

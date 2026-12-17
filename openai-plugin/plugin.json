@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "flux-bfl",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Create and edit images and videos with FLUX in FLUX Studio through your FLUX account.",
   "author": {
     "name": "Black Forest Labs",
@@ -62,8 +62,8 @@
             {
               "description": "Animate a generated image",
               "prompt": "Turn the red teapot into one five-second video with a gentle camera orbit using FLUX 3.1 Video. Do not upscale it or create extra clips.",
-              "tools_triggered": "studio_runs_create, studio_runs_get",
-              "expected_behavior": "Pass the image's asset ID with the start_image role and start one video run. Show progress and the playable finished video. Check the existing run ID instead of starting a new run."
+              "tools_triggered": "studio_runs_create",
+              "expected_behavior": "Pass the red image's asset ID with the start_image role and start one five-second video. Show progress and the playable result. Let the viewer follow the run. If the viewer is unavailable, call studio_runs_get with the existing run ID."
             }
           ],
           "negative": [

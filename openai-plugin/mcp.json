@@ -8,6 +8,9 @@
         "com.openai": {
           "auth": {
             "type": "oauth",
+            "authorizationUrl": "https://flux.bfl.ai/api/mcp/oauth/authorize",
+            "tokenUrl": "https://flux.bfl.ai/api/mcp/oauth/token",
+            "registrationUrl": "https://flux.bfl.ai/api/mcp/oauth/register",
             "client": {
               "mode": "dcr"
             }

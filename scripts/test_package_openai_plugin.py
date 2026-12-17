@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+from copy import deepcopy
 import unittest
 
 from package_openai_plugin import mcp_submission_schema, schema_errors, server_errors
@@ -14,7 +17,8 @@ CORE_SCHEMA = {
     },
     "$ref": "#/$defs/streamableHttpServer",
 }
-DCR = {"com.openai": {"auth": {"type": "oauth", "client": {"mode": "dcr"}}}}
+MANIFEST = Path(__file__).resolve().parents[1] / "openai-plugin" / "mcp.json"
+DCR = json.loads(MANIFEST.read_text())["mcpServers"]["bfl"]["extensions"]
 
 
 class SubmissionValidationTests(unittest.TestCase):
@@ -26,13 +30,24 @@ class SubmissionValidationTests(unittest.TestCase):
         self.server["extensions"] = DCR
         self.assertEqual(schema_errors(self.server, self.schema), [])
 
-    def test_generic_server_still_valid(self):
-        self.assertEqual(schema_errors(self.server, self.schema), [])
+    def test_submission_requires_oauth(self):
+        self.assertTrue(schema_errors(self.server, self.schema))
+
+    def test_missing_or_wrong_endpoint_is_rejected(self):
+        for field in ("authorizationUrl", "tokenUrl", "registrationUrl"):
+            with self.subTest(field=field):
+                self.server["extensions"] = deepcopy(DCR)
+                auth = self.server["extensions"]["com.openai"]["auth"]
+                del auth[field]
+                self.assertTrue(schema_errors(self.server, self.schema))
+                auth[field] = "https://example.com/wrong"
+                self.assertTrue(schema_errors(self.server, self.schema))
 
     def test_does_not_modify_core_schema(self):
         self.assertNotIn("extensions", CORE_SCHEMA["$defs"]["streamableHttpServer"]["properties"])
 
     def test_unknown_fields_remain_invalid(self):
+        self.server["extensions"] = DCR
         self.server["urll"] = self.server["url"]
         self.assertTrue(schema_errors(self.server, self.schema))
 
