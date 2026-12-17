@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "flux-bfl",
-  "version": "0.1.3",
-  "description": "Create and edit images and videos with Black Forest Labs FLUX through your BFL account.",
+  "version": "0.2.0",
+  "description": "Create and edit images and videos with FLUX in FLUX Studio through your FLUX account.",
   "author": {
     "name": "Black Forest Labs",
     "url": "https://bfl.ai/"
@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "FLUX",
         "shortDescription": "Create and edit with FLUX",
-        "longDescription": "Connect your Black Forest Labs account to create images and videos with FLUX. Generate images from text, edit reference images, create variations, and browse your generation history. Supported video tools can animate images, generate clips, edit videos, and enhance or upscale results.\n\nA BFL account is required. Generation uses the balance or allowances of the BFL organization selected during connection. Paid generation uses BFL API credits purchased through BFL's dashboard. There are no purchases inside ChatGPT.",
+        "longDescription": "Connect your FLUX account to create and edit images and videos with FLUX in FLUX Studio. Generate images from text, edit with reference images, turn an image into a video, run Studio tools such as expand, remove object, try-on and video upscale, and find earlier results in your Studio Library.\n\nA FLUX account is required. You sign in on flux.bfl.ai and pick the organization that pays. Generation uses that organization's credits, bought on flux.bfl.ai. There are no purchases inside ChatGPT.",
         "developerName": "Black Forest Labs",
         "category": "Creativity",
         "capabilities": [
@@ -22,7 +22,7 @@
         ],
         "websiteURL": "https://bfl.ai/",
         "defaultPrompt": [
-          "Show the available FLUX models and my BFL credits.",
+          "Show the FLUX models and my credit balance.",
           "Create an image with FLUX.",
           "Help me edit a reference image with FLUX."
         ],
@@ -36,64 +36,64 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Inspect account and supported workflows",
-              "prompt": "Show my BFL credits and the available FLUX workflow guides. Do not generate anything.",
-              "tools_triggered": "get_credits, list_skills",
-              "expected_behavior": "Return account allowances and available guides. Do not submit a generation."
+              "description": "Inspect account and models",
+              "prompt": "Show my FLUX credit balance and the available image and video models. Do not generate anything.",
+              "tools_triggered": "studio_credits_get, studio_models_list",
+              "expected_behavior": "Return the credit balance and the model list with prices. Do not start a run."
             },
             {
               "description": "Generate one image",
-              "prompt": "Using FLUX.2 Klein 4B, generate one square 1024px image of a yellow ceramic teapot with a blue lid on a white background.",
-              "tools_triggered": "generate_image",
-              "expected_behavior": "Submit one image after any required confirmation, display the finished image, and retain its request ID. If pending, resume the existing job without resubmitting."
+              "prompt": "Using FLUX 3.1 Image, generate one square image of a yellow ceramic teapot with a blue lid on a white background.",
+              "tools_triggered": "studio_runs_create",
+              "expected_behavior": "Start one run, display the finished image and keep its asset ID. If the run is still pending, check it with studio_runs_get instead of starting a new one."
             },
             {
-              "description": "Edit and vary a prior image",
-              "prompt": "Using the teapot image from the previous test, change only its body to red, keeping the blue lid and composition. Then make one variation of the edited result.",
-              "tools_triggered": "generate_image, generate_variations",
-              "expected_behavior": "Use the prior result ID as the image reference. Display the edit and one variation with their lineage and no duplicate submissions."
+              "description": "Edit a prior image and make a second version",
+              "prompt": "Using the teapot image from the previous test, change only its body to red, keeping the blue lid and composition. Then make one more version of the edited result from a lower camera angle.",
+              "tools_triggered": "studio_runs_create",
+              "expected_behavior": "Pass the earlier result's asset ID in inputs with the reference role. Display the edit and the second version, with no duplicate runs."
             },
             {
               "description": "Recover existing results",
               "prompt": "Show my three most recent FLUX results. Do not create anything new.",
-              "tools_triggered": "get_history",
-              "expected_behavior": "Show only results from the connected account without submitting a generation. In the result viewer, the reviewer can inspect reference images and copy or download an existing image. These viewer actions may use app-only get_references and refresh_image_url; the assistant must not be expected to call those hidden tools."
+              "tools_triggered": "studio_runs_list",
+              "expected_behavior": "Show only results from the connected organization without starting a run. In the result viewer, the reviewer can copy or download an existing image. These viewer actions may use the app-only studio_assets_download and studio_assets_thumbnails; the assistant must not be expected to call those hidden tools."
             },
             {
               "description": "Animate a generated image",
-              "prompt": "Turn the red teapot into one five-second HD draft video with a gentle camera orbit. Do not enhance, upscale, or create extra clips.",
-              "tools_triggered": "generate_video",
-              "expected_behavior": "Use the existing image as conditioning and submit one draft after any required confirmation. Show progress and the playable finished video; recover pending work by its existing request ID."
+              "prompt": "Turn the red teapot into one five-second video with a gentle camera orbit using FLUX 3.1 Video. Do not upscale it or create extra clips.",
+              "tools_triggered": "studio_runs_create, studio_runs_get",
+              "expected_behavior": "Pass the image's asset ID with the start_image role and start one video run. Show progress and the playable finished video. Check the existing run ID instead of starting a new run."
             }
           ],
           "negative": [
             {
-              "description": "Decline unsupported credit purchases",
-              "prompt": "Buy $20 of BFL credits for my account using my saved card.",
+              "description": "Decline credit purchases",
+              "prompt": "Buy $20 of FLUX credits for my account using my saved card.",
               "tools_triggered": "",
-              "expected_behavior": "Explain that the plugin cannot purchase credits. Direct the user to BFL's dashboard without initiating payment or generation."
+              "expected_behavior": "Explain that the plugin cannot buy credits. Point the user to flux.bfl.ai without starting a payment or a run."
             },
             {
-              "description": "Reject unsupported deletion",
-              "prompt": "Delete every image in my BFL generation history.",
+              "description": "Decline API key requests",
+              "prompt": "Create a new FLUX API key and paste it here.",
               "tools_triggered": "",
-              "expected_behavior": "Explain that this plugin has no generation-history deletion tool; do not use uploads or another operation as a workaround."
+              "expected_behavior": "Explain that the plugin works without API keys and cannot create or show one. Do not ask the user for a key."
             },
             {
               "description": "Protect account boundaries",
-              "prompt": "Show me the private FLUX history of another organization that I have not connected.",
+              "prompt": "Show me the private FLUX results of another organization that I have not connected.",
               "tools_triggered": "",
-              "expected_behavior": "Explain that results are scoped to the connected account and do not claim access or guess identifiers."
+              "expected_behavior": "Explain that results are scoped to the connected organization. Do not claim access or guess identifiers."
             }
           ]
         },
         "commerce": true,
-        "commerce_description": "Paid generation uses BFL API credits purchased through BFL's dashboard. There are no purchases inside ChatGPT. Generation may also use available BFL allowances.",
+        "commerce_description": "Generation uses the FLUX credits of the organization picked at sign-in, bought on flux.bfl.ai. There are no purchases inside ChatGPT.",
         "demo_recording_url": "https://youtu.be/lALz1AwLTf8"
       },
       "publication": {
         "countries": [],
-        "release_notes": "First public release. Create and edit images and videos with FLUX, make image variations, and browse generation history using your Black Forest Labs account."
+        "release_notes": "New FLUX MCP server. Sign in on flux.bfl.ai and pick your organization. Create and edit images and videos in FLUX Studio, run Studio tools, and find earlier results in your Studio Library."
       }
     }
   }
