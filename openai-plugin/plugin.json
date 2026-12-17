@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "flux-bfl",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Create and edit images and videos with FLUX in FLUX Studio through your FLUX account.",
   "author": {
     "name": "Black Forest Labs",
@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "FLUX",
         "shortDescription": "Create and edit with FLUX",
-        "longDescription": "Connect your FLUX account to create and edit images and videos with FLUX in FLUX Studio. Generate images from text, edit with reference images, turn an image into a video, run Studio tools such as expand, remove object, try-on and video upscale, and find earlier results in your Studio Library.\n\nA FLUX account is required. You sign in on flux.bfl.ai and pick the organization that pays. Generation uses that organization's credits, bought on flux.bfl.ai. There are no purchases inside ChatGPT.",
+        "longDescription": "Create images from text, edit them with reference photos, and turn still images into videos. Find earlier results in your FLUX Studio Library. If your account has access, you can also browse FLUX Agent templates and manage FLUX Platform projects.\n\nSign in with a FLUX account and choose an organization. Available tools depend on your account and the permissions you grant.",
         "developerName": "Black Forest Labs",
         "category": "Creativity",
         "capabilities": [
@@ -93,7 +93,7 @@
       },
       "publication": {
         "countries": [],
-        "release_notes": "New FLUX MCP server. Sign in on flux.bfl.ai and pick your organization. Create and edit images and videos in FLUX Studio, run Studio tools, and find earlier results in your Studio Library."
+        "release_notes": "FLUX now connects to Studio, Platform, and Agent. Reconnect to choose which tools ChatGPT can use."
       }
     }
   }
